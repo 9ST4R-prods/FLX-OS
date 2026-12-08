@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pocket OS</title>
-<meta name="claude:search" content="A phone operating system simulator in the browser with lock screen, app switcher, quick settings, camera, photos, clock, calendar, calculator, notes, search, Hex Music and HAXS.lol.">
+<meta name="claude:search" content="A phone operating system simulator in the browser with lock screen, app switcher, quick settings, camera, photos, clock, calendar, calculator, notes, files, web browser, Hex Music and HAXS.lol.">
 <style>
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
@@ -49,11 +49,35 @@ input,textarea{background:#1c1c1e;border-radius:10px}.keys .btn{color:#fff;borde
 #kb{background:#2b2b2d}#kb button{background:#6b6b6e;border-radius:6px;box-shadow:0 1px 0 #000}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:none}.tile{min-height:74px;border-radius:20px;background:#ffffff24;font-size:12px;padding:6px}.tile.on{background:#0a84ff}
 .log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}.bubble{align-self:flex-end;background:#0a84ff;border-radius:18px;padding:8px 14px;max-width:80%;overflow-wrap:anywhere}
+
+/* v4 look: ink blue, frosted panels, peach accent */
+:root{--ac:#ffb38a;--panel:#1b2033;--line:#ffffff17}
+body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+#os::before{content:'';position:absolute;inset:0;background:linear-gradient(#080a1433,#080a1488);pointer-events:none}
+#status,#stage,#kb,#nav{position:relative}#status{font-variant-numeric:tabular-nums}
+#home{padding:8px 18px 4px;justify-content:flex-start;gap:22px}
+#widget{display:block;text-align:left;max-width:520px;width:100%;margin:0 auto;padding:8px 4px;flex:none}
+#wt{display:block;font-size:76px;font-weight:200;line-height:1;letter-spacing:-.03em}#wd{font-size:17px;color:var(--ac)}
+#apps{gap:18px 6px}#dock{margin:auto auto 0;flex:none;border:1px solid var(--line);background:#ffffff1f}
+.icon span{border-radius:20px;box-shadow:0 8px 18px #0005,inset 0 1px 0 #ffffff55;transition:transform .12s}.icon:active span{transform:scale(.9)}
+.view{background:#10131f;padding:18px;gap:12px}.view.web{background:#10131f}
+.view h2{font-size:30px;letter-spacing:-.02em}
+.btn{background:var(--panel);color:var(--ac);border:1px solid var(--line);border-radius:16px;flex-shrink:0}.btn:active{filter:brightness(1.35)}
+.group{background:var(--panel);border-radius:20px;overflow:hidden}.group .btn{border-width:0 0 1px;background:none;padding:17px}
+input,textarea{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.keys .btn:nth-child(4n){background:var(--ac);color:#241208}
+.tile.on,.bubble{background:var(--ac);color:#241208}
+#shade,#recents{background:#141829e6}
+.bar{display:flex;gap:6px;align-items:center;flex:none}.bar .btn{padding:10px 13px}.bar input{flex:1;min-width:0}
+.list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;min-height:0}
+.file{display:flex;gap:6px;flex:none}.file .btn:first-child{flex:1;text-align:left;color:#fff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.view.web.browser{padding:10px}.browser iframe{background:#fff;border-radius:14px}
 </style></head><body>
 <div id="os">
 <button id="status" aria-label="Quick settings"><span id="time"></span><span id="power"></span></button>
 <div id="stage">
- <div id="home" class="layer"><div id="apps" class="grid"></div><div id="dock" class="grid"></div></div>
+ <div id="home" class="layer"><button id="widget" aria-label="Open Clock"><span id="wt"></span><span id="wd"></span></button><div id="apps" class="grid"></div><div id="dock" class="grid"></div></div>
  <div id="views"></div>
  <div id="recents" class="layer" hidden></div>
  <div id="shade" class="layer" hidden></div>
@@ -71,7 +95,7 @@ const el=(tag,props={},kids=[])=>{const e=Object.assign(document.createElement(t
 const btn=(t,fn,c='btn')=>el('button',{className:c,textContent:t,onclick:fn});
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('pos_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pos_'+k,JSON.stringify(v));return true}catch(e){return false}}};
 const ic=d=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const walls=['linear-gradient(160deg,#3a2a78,#c4527f 65%,#f2a65a)','linear-gradient(160deg,#06364a,#1b8a7a)','linear-gradient(160deg,#111,#444a6b)'];
+const walls=['linear-gradient(165deg,#17233f,#4b3f72 55%,#d9826b)','linear-gradient(160deg,#06364a,#1b8a7a)','linear-gradient(160deg,#111,#444a6b)'];
 const wall=w=>{$('#os').style.backgroundImage=w;store.set('wall',w)};
 let toastT;const toast=t=>{const x=$('#toast');x.textContent=t;x.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>x.hidden=true,3000)};
 let audio;
@@ -118,12 +142,6 @@ function calendar(v){
  for(let d=1;d<=new Date(y,m+1,0).getDate();d++)g.append(el(d===n.getDate()?'b':'span',{textContent:d}));
  v.append(el('h2',{textContent:n.toLocaleDateString([],{month:'long',year:'numeric'})}),g);
 }
-function search(v){
- const q=el('input',{type:'search',placeholder:'Search the web',ariaLabel:'Search the web'});
- const go=u=>q.value.trim()&&window.open(u+encodeURIComponent(q.value.trim()),'_blank','noopener');
- q.onkeydown=e=>{if(e.key==='Enter')go('https://duckduckgo.com/?q=')};
- v.append(q,...[['DuckDuckGo','https://duckduckgo.com/?q='],['Google','https://www.google.com/search?q='],['Bing','https://www.bing.com/search?q=']].map(([n,u])=>btn('Search with '+n,()=>go(u))));
-}
 const size=z=>{$('#views').style.zoom=z;store.set('size',z)};
 function toggle(label,key,def){
  const b=btn('',()=>{store.set(key,!store.get(key,def));show();tick()}),show=()=>b.textContent=label+': '+(store.get(key,def)?'On':'Off');
@@ -141,7 +159,7 @@ function settings(v){
   Storage:()=>{let sure=false;return[line('Used by Pocket OS: '+used()),line('Photos: '+store.get('pics',[]).length+', notes: '+store.get('notes',[]).length),btn('Erase Pocket OS data',function(e){
    if(!sure){sure=true;e.target.textContent='Tap again to erase photos, notes and settings';return}
    try{Object.keys(localStorage).filter(k=>k.startsWith('pos_')||k==='note').forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()})]},
-  'About OS':()=>['Name: Pocket OS','Version: 3.0','Built with: HTML, CSS and JavaScript','Apps installed: '+Object.keys(apps).length,'Screen: '+innerWidth+' × '+innerHeight,'Language: '+navigator.language,'Network: '+(navigator.onLine?'Online':'Offline'),'Battery: '+($('#power').textContent||'Not reported by this browser'),'Storage used: '+used()].map(line)
+  'About OS':()=>['Name: Pocket OS','Version: 4.0','Built with: HTML, CSS and JavaScript','Apps installed: '+Object.keys(apps).length,'Screen: '+innerWidth+' × '+innerHeight,'Language: '+navigator.language,'Network: '+(navigator.onLine?'Online':'Offline'),'Battery: '+($('#power').textContent||'Not reported by this browser'),'Storage used: '+used()].map(line)
  };
  const main=()=>{v.goBack=null;v.replaceChildren(el('h2',{textContent:'Settings'}),el('div',{className:'group'},Object.keys(pages).map(n=>btn(n,()=>{v.goBack=main;v.replaceChildren(el('h2',{textContent:n}),...pages[n](),btn('All settings',main))}))))};
  main();
@@ -204,6 +222,52 @@ function messages(v){
  };
  list();
 }
+function files(v){
+ const root=store.get('fs',[{n:'Documents',d:[]},{n:'Downloads',d:[]},{n:'Welcome.txt',t:'Your files are saved in this browser.'}]);
+ const path=[];const here=()=>path.length?path.at(-1).d:root;
+ const save=()=>store.set('fs',root)||(toast('Storage is full. That change is not saved.'),false);
+ const free=n=>{let x=n,i=2;while(here().some(f=>f.n===x))x=i+++' '+n;return x};
+ const add=f=>{f.n=free(f.n);here().push(f);if(!save())here().pop();list()};
+ function list(){
+  v.goBack=path.length?()=>{path.pop();list()}:null;
+  const name=el('input',{placeholder:'Name',ariaLabel:'New file or folder name'});
+  const make=dir=>{const n=name.value.trim();if(!n)return toast('Type a name first');add(dir?{n,d:[]}:{n,t:''})};
+  const pick=el('input',{type:'file',hidden:true,onchange(){const f=this.files[0];if(!f)return;if(f.size>1e6)return toast('Choose a file under 1 MB');const r=new FileReader,text=/^text|json/.test(f.type)||/\.(txt|md|csv|js|css|html)$/i.test(f.name);r.onload=()=>add(text?{n:f.name,t:r.result}:{n:f.name,u:r.result});text?r.readAsText(f):r.readAsDataURL(f)}});
+  const rows=[...here()].sort((a,b)=>!!b.d-!!a.d||a.n.localeCompare(b.n)).map(f=>el('div',{className:'file'},[btn((f.d?'📁 ':'📄 ')+f.n,()=>{if(f.d){path.push(f);list()}else show(f)}),btn('⋯',()=>edit(f))]));
+  v.replaceChildren(el('h2',{textContent:path.length?path.at(-1).n:'Files'}),...(path.length?[btn('‹ Back',v.goBack)]:[]),name,el('div',{className:'row'},[btn('New folder',()=>make(true)),btn('New file',()=>make(false)),btn('Import',()=>pick.click())]),pick,el('div',{className:'list'},rows.length?rows:[line('This folder is empty. Add a file above.')]));
+ }
+ function show(f){
+  v.goBack=list;
+  const body=f.u?(f.u.startsWith('data:image/')?el('img',{src:f.u,alt:f.n,style:'max-width:100%;min-height:0;object-fit:contain'}):line('No preview. Use ⋯ to download it.')):el('textarea',{value:f.t,ariaLabel:f.n,oninput(){f.t=this.value;save()}});
+  v.replaceChildren(btn('‹ Back',list),el('h2',{textContent:f.n}),body);
+ }
+ function edit(f){
+  v.goBack=list;let sure=false;
+  const name=el('input',{value:f.n,ariaLabel:'Name'});
+  v.replaceChildren(btn('‹ Back',list),el('h2',{textContent:f.n}),name,
+   btn('Rename',()=>{const n=name.value.trim();if(!n)return toast('Type a name first');if(n!==f.n)f.n=free(n);save();list()}),
+   ...(f.d?[]:[btn('Download',()=>{const url=f.u||URL.createObjectURL(new Blob([f.t]));el('a',{href:url,download:f.n}).click();if(!f.u)setTimeout(()=>URL.revokeObjectURL(url),1000)})]),
+   btn('Delete',e=>{if(!sure){sure=true;e.target.textContent=f.d?'Tap again to delete folder and contents':'Tap again to delete';return}here().splice(here().indexOf(f),1);save();list()}));
+ }
+ list();
+}
+function browser(v){
+ v.classList.add('web','browser');
+ const home='https://en.m.wikipedia.org/';let hist=[home],i=0;
+ const fr=el('iframe',{title:'Web page',src:home,referrerPolicy:'no-referrer'});
+ fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
+ const q=el('input',{value:home,placeholder:'Address or search',ariaLabel:'Address or search'});
+ const load=()=>{q.value=hist[i];fr.src=hist[i]};
+ const go=u=>{hist=[...hist.slice(0,i+1),u];i++;load()};
+ const out=u=>window.open(u,'_blank','noopener');
+ q.onkeydown=e=>{if(e.key!=='Enter')return;const t=q.value.trim();if(!t)return;
+  if(/\s/.test(t)||!t.includes('.'))return out('https://duckduckgo.com/?q='+encodeURIComponent(t));
+  try{const u=new URL(/^https?:\/\//i.test(t)?t:'https://'+t);if(u.origin===location.origin)throw 0;q.blur();go(u.href)}catch(x){toast('That address can’t be opened here')}};
+ const back=()=>{if(i){i--;load()}};
+ const nav=(t,label,fn)=>Object.assign(btn(t,fn),{ariaLabel:label});
+ v.append(el('div',{className:'bar'},[nav('‹','Back',back),nav('›','Forward',()=>{if(i<hist.length-1){i++;load()}}),q,nav('↻','Reload',load)]),fr,
+  el('div',{className:'bar'},[btn('Home',()=>go(home)),btn('Blank page? Open in new tab',()=>out(hist[i]))]));
+}
 const apps={
  Messages:[ic('M12 4c5 0 9 3 9 7s-4 7-9 7c-1 0-2 0-3-.4L4 20l1.5-4C4 14.700 3 13 3 11c0-4 4-7 9-7z'),messages],
  Paint:[ic('M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3'),paint],
@@ -218,10 +282,11 @@ const apps={
  Calculator:[ic('M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 17h.01M12 17h.01M16 17h.01'),calc],
  Notes:[ic('M5 3h14v18H5zM9 8h6M9 12h6M9 16h4'),notes],
  Settings:[ic('M4 7h9M19 7h1M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M4 17h1M11 17h9M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'),settings],
- Search:[ic('M4 11a7 7 0 1 0 14 0a7 7 0 1 0-14 0M16 16l5 5'),search],
+ Browser:[ic('M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3 3 3 15 0 18c-3-3-3-15 0-18'),browser],
+ Files:[ic('M3 6h6l2 3h10v11H3z'),files],
  Camera:[ic('M3 7h4l2-3h6l2 3h4v13H3zM8 13a4 4 0 1 0 8 0a4 4 0 1 0-8 0'),camera]
 };
-const views={},dock=['Messages','Hex Music','Search','Camera'];
+const views={},dock=['Messages','Hex Music','Browser','Camera'];
 const stopCam=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null};
 const ms=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:240;
 function home(animate=true){
@@ -244,7 +309,7 @@ function open_(n){
  recent=[n,...recent.filter(x=>x!==n)];
  if(prev&&prev!==n)v.anim=v.animate([{transform:'translateX(100%)'},{transform:'none'}],{duration:ms(),easing:'ease-out'});
 }
-const tint={Messages:'#30d158','Hex Music':'#ff375f','HAXS.lol':'#5e5ce6',Photos:'#ff9f0a',Clock:'#111',Calendar:'#ff453a',Calculator:'#48484a',Notes:'#d9a400',Settings:'#8e8e93',Search:'#0a84ff',Camera:'#636366',Paint:'#bf5af2',Snake:'#30b158','To-do':'#007aff',Light:'#32ade6'};
+const tint={Messages:'#30d158','Hex Music':'#ff375f','HAXS.lol':'#5e5ce6',Photos:'#ff9f0a',Clock:'#111',Calendar:'#ff453a',Calculator:'#48484a',Notes:'#d9a400',Settings:'#8e8e93',Browser:'#0a84ff',Files:'#e8804f',Camera:'#636366',Paint:'#bf5af2',Snake:'#30b158','To-do':'#007aff',Light:'#32ade6'};
 for(const n in apps){const b=el('button',{className:'icon',ariaLabel:n,onclick:()=>open_(n)});b.innerHTML=`<span>${apps[n][0]}</span>${dock.includes(n)?'':n}`;$(dock.includes(n)?'#dock':'#apps').append(b);b.firstChild.style.background=`linear-gradient(#ffffff40,#0000 60%),${tint[n]}`}
 function showRecents(){
  const r=$('#recents');$('#shade').hidden=true;r.hidden=false;
@@ -281,8 +346,9 @@ function lock(){
  l.replaceChildren(el('div',{},[el('div',{className:'big',id:'lt'}),el('p',{textContent:new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}),style:'text-align:center'})]),foot);tick();
 }
 function tick(){
+ $('#wd').textContent=new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:store.get('h24',false)?false:undefined});
- for(const id of ['#time','#lt','#ck'])if($(id))$(id).textContent=t;
+ for(const id of ['#time','#lt','#ck','#wt'])if($(id))$(id).textContent=t;
  if(swStart&&$('#sw'))$('#sw').textContent=((Date.now()-swStart)/1000).toFixed(1);
  if(timerEnd){const s=Math.ceil((timerEnd-Date.now())/1000);if(s<=0){timerEnd=0;toast('Timer finished');if(store.get('alarm',true))beep()}if($('#left'))$('#left').textContent=s>0?`${Math.floor(s/60)}m ${s%60}s left`:''}
 }
@@ -323,6 +389,7 @@ function hook(doc){
  doc.addEventListener('focusout',e=>setTimeout(()=>{if(field===e.target&&doc.activeElement!==e.target)hideKb()},100));
 }
 hook(document);
+$('#widget').onclick=()=>open_('Clock');
 size(store.get('size',1));
 try{const old=localStorage.getItem('note');if(old&&!store.get('notes'))store.set('notes',[old])}catch(e){}
 wall(store.get('wall',walls[0]));setInterval(tick,100);lock();
